@@ -2,51 +2,90 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0b192c" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" id="meta-theme-color" content="#14532d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <title>An Toàn 09 Tuyến Ống Biển PV GAS</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: #0b192c; color: #fff; overflow: hidden; height: 100dvh; display: flex; flex-direction: column; }
-
-    /* Thanh cảnh báo trên cùng */
-    #alert-banner {
-      padding: 10px 14px; text-align: center; font-weight: 700; font-size: 15px;
-      background: #14532d; color: #dcfce7; z-index: 1000; transition: 0.2s;
-      line-height: 1.3;
+    * {
+      box-sizing: border-box; margin: 0; padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+      -webkit-tap-highlight-color: transparent;
     }
-    #alert-banner.warning { background: #eab308; color: #000; }
-    #alert-banner.danger { background: #dc2626; color: #fff; animation: blink 0.8s infinite; }
-    @keyframes blink { 50% { background: #7f1d1d; } }
+    html, body {
+      background: #020617; color: #fff; overflow: hidden;
+      height: 100%; height: 100dvh; width: 100%;
+      display: flex; flex-direction: column;
+    }
+
+    /* Thanh cảnh báo trên cùng - sắc nét, tách khỏi vùng tai thỏ/thanh trạng thái điện thoại */
+    #alert-banner {
+      padding-top: calc(10px + env(safe-area-inset-top, 0px));
+      padding-bottom: 10px;
+      padding-left: calc(12px + env(safe-area-inset-left, 0px));
+      padding-right: calc(12px + env(safe-area-inset-right, 0px));
+      text-align: center; font-weight: 700; font-size: 14.5px;
+      background: #14532d; color: #ffffff; z-index: 1000;
+      line-height: 1.35; letter-spacing: 0.1px;
+      border-bottom: 2px solid rgba(0, 0, 0, 0.35);
+      text-shadow: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+    }
+    #alert-banner.warning { background: #eab308; color: #090d16; border-bottom-color: #a16207; }
+    #alert-banner.danger { background: #dc2626; color: #ffffff; border-bottom-color: #7f1d1d; animation: blink 1s steps(1, end) infinite; }
+    @keyframes blink {
+      0%, 49% { background: #dc2626; }
+      50%, 100% { background: #991b1b; }
+    }
 
     /* Bản đồ */
-    #map { flex: 1; width: 100%; background: #0a1f36; }
+    #map { flex: 1; width: 100%; min-height: 0; background: #0a1f36; }
     body.night-mode #map { filter: invert(92%) hue-rotate(180deg) brightness(78%) contrast(112%); }
 
     /* Bảng thông số hàng hải */
     #hud {
-      background: #0f172a; border-top: 2px solid #334155; padding: 8px 10px;
+      background: #0f172a; border-top: 2px solid #334155;
+      padding: 8px calc(10px + env(safe-area-inset-right, 0px)) 8px calc(10px + env(safe-area-inset-left, 0px));
       display: grid; grid-template-columns: 1fr 1fr; gap: 6px; z-index: 1000;
     }
-    .hud-box { background: #1e293b; padding: 6px 9px; border-radius: 8px; }
-    .hud-label { font-size: 10px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.4px; }
-    .hud-val { font-size: 14px; font-weight: 700; color: #f8fafc; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hud-box { background: #1e293b; border: 1px solid #334155; padding: 6px 9px; border-radius: 8px; min-width: 0; }
+    .hud-label { font-size: 10px; color: #94a3b8; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+    .hud-val { font-size: 13.5px; font-weight: 700; color: #ffffff; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    /* Thanh nút bấm lớn cho ngư dân */
+    /* Thanh nút bấm lớn cho ngư dân - tránh thanh vuốt đáy điện thoại */
     #controls {
-      background: #020617; padding: 7px 8px 12px; display: flex; gap: 5px; z-index: 1000;
+      background: #020617;
+      padding-top: 7px;
+      padding-left: calc(8px + env(safe-area-inset-left, 0px));
+      padding-right: calc(8px + env(safe-area-inset-right, 0px));
+      padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+      display: flex; gap: 5px; z-index: 1000;
     }
     button, a.btn {
-      flex: 1; padding: 11px 4px; border: none; border-radius: 8px; font-size: 12px;
+      flex: 1; padding: 11px 3px; border: 1px solid #334155; border-radius: 8px; font-size: 12px;
       font-weight: 700; cursor: pointer; text-align: center; text-decoration: none;
-      background: #1e293b; color: #fff;
+      background: #1e293b; color: #ffffff; white-space: nowrap;
+      text-shadow: none; box-shadow: none;
     }
-    button.active { background: #2563eb; }
-    button.btn-sos, a.btn-sos { background: #dc2626; color: #fff; }
-    button.btn-sos.in-corridor { animation: sosPulse 1.2s infinite; }
-    @keyframes sosPulse { 50% { background: #991b1b; } }
+    button.active { background: #2563eb; border-color: #60a5fa; }
+    button.btn-sos, a.btn-sos { background: #dc2626; border-color: #f87171; color: #ffffff; }
+    button.btn-sos.in-corridor { animation: sosPulse 1s steps(1, end) infinite; }
+    @keyframes sosPulse {
+      0%, 49% { background: #dc2626; }
+      50%, 100% { background: #991b1b; }
+    }
+
+    @media (max-width: 390px) {
+      #alert-banner { font-size: 13.5px; padding-left: 8px; padding-right: 8px; }
+      .hud-val { font-size: 12.5px; }
+      button, a.btn { font-size: 11px; padding: 10px 2px; }
+    }
 
     /* Hộp thoại gợi ý gọi SOS theo hành lang tuyến ống */
     #sos-modal {
@@ -54,7 +93,7 @@
       z-index: 2500; align-items: flex-end; justify-content: center;
     }
     #sos-modal.open { display: flex; }
-    .sos-body { padding: 12px 14px 20px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+    .sos-body { padding: 12px 14px calc(20px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
     .sos-suggest {
       background: #450a0a; border: 2px solid #ef4444; border-radius: 12px; padding: 12px;
     }
@@ -91,7 +130,7 @@
       background: #334155; color: #fff; border: none; border-radius: 6px;
       padding: 6px 12px; font-weight: 700; cursor: pointer; flex: none;
     }
-    #routes-list { overflow-y: auto; padding: 10px 14px 20px; display: flex; flex-direction: column; gap: 8px; }
+    #routes-list { overflow-y: auto; padding: 10px 14px calc(20px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 8px; }
     .route-item {
       display: flex; align-items: center; gap: 10px; padding: 12px;
       background: #1e293b; border-radius: 10px; cursor: pointer; border: 1px solid #334155;
@@ -257,7 +296,7 @@
           deviceId: getDeviceId(),
           os: getOS(),
           displayMode: getDisplayMode(),
-          appVersion: 'v3.3',
+          appVersion: 'v3.5',
           events: queue
         };
 
@@ -453,7 +492,6 @@
 
     function buildPipelinePopupHtml(routeProps) {
       const title = routeProps.full_name || routeProps.route_name || 'Tuyến ống dẫn khí biển';
-      const hl = getHotlineForRoute(routeProps.route_id, routeProps.route_name);
       return `
         <div style="min-width:230px;line-height:1.45;">
           <div style="font-weight:700;font-size:14px;color:#0f172a;margin-bottom:6px;border-bottom:1px solid #cbd5e1;padding-bottom:4px;">
@@ -462,12 +500,9 @@
           <div style="font-weight:700;color:#dc2626;font-size:13px;margin-bottom:5px;">
             ⛔ Các phương tiện, tàu thuyền không được thả neo
           </div>
-          <div style="font-size:12.5px;color:#1e293b;background:#fef2f2;border-left:3px solid #dc2626;padding:5px 7px;border-radius:4px;margin-bottom:6px;">
+          <div style="font-size:12.5px;color:#1e293b;background:#fef2f2;border-left:3px solid #dc2626;padding:5px 7px;border-radius:4px;">
             ⚖️ Nghị định 99/2020/NĐ-CP ngày 26/08/2020 xử phạt <b>100.000.000 – 200.000.000 đồng</b>
           </div>
-          <a href="tel:${hl.phone}" style="display:block;text-align:center;background:#dc2626;color:#fff;font-weight:700;font-size:12.5px;padding:6px 8px;border-radius:6px;text-decoration:none;">
-            📞 Đường dây nóng: ${hl.display}
-          </a>
         </div>
       `;
     }
@@ -716,23 +751,27 @@
         : `${distNM} hải lý (${distMeters.toLocaleString('vi-VN')} m)`;
 
       const banner = document.getElementById('alert-banner');
+      const metaTheme = document.getElementById('meta-theme-color');
       const sosBtn = document.getElementById('btn-sos');
       const hl = getHotlineForRoute(nearestId, nearestName);
 
       if (distMeters <= 500) {
         banner.className = 'danger';
-        banner.innerText = `⚠️ NGUY HIỂM: VÙNG AN TOÀN 500m - ${nearestName} (${distMeters}m) | SOS: ${hl.phone}`;
+        if (metaTheme) metaTheme.setAttribute('content', '#dc2626');
+        banner.innerHTML = `⚠️ NGUY HIỂM: VÙNG AN TOÀN 500m<br>${nearestName} (${distMeters}m) | SOS: ${hl.phone}`;
         sosBtn.innerText = `📞 ${hl.phone}`;
         sosBtn.classList.add('in-corridor');
         triggerAlarm('danger', nearestName);
       } else if (distMeters <= 3704) {
         banner.className = 'warning';
-        banner.innerText = `⚡ HÀNH LANG AN TOÀN 02 HẢI LÝ - ${nearestName} (${distNM} NM) | SOS: ${hl.phone}`;
+        if (metaTheme) metaTheme.setAttribute('content', '#eab308');
+        banner.innerHTML = `⚡ HÀNH LANG AN TOÀN 02 HẢI LÝ<br>${nearestName} (${distNM} NM) | SOS: ${hl.phone}`;
         sosBtn.innerText = `📞 ${hl.phone}`;
         sosBtn.classList.add('in-corridor');
         triggerAlarm('warning', nearestName);
       } else {
         banner.className = '';
+        if (metaTheme) metaTheme.setAttribute('content', '#14532d');
         banner.innerText = `✅ AN TOÀN - Cách ${nearestName} ${distNM} hải lý`;
         sosBtn.innerText = '📞 SOS';
         sosBtn.classList.remove('in-corridor');
