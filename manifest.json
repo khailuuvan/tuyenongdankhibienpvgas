@@ -1,5 +1,7 @@
 {
-  "name": "An Toàn 09 Tuyến Ống Biển PV GAS",
+  "id": "./",
+  "scope": "./",
+  "name": "An Toàn Tuyến Ống Dẫn Khí Biển PV GAS",
   "short_name": "Tuyến Ống Biển",
   "description": "Bản đồ cảnh báo an toàn hành lang 09 tuyến ống dẫn khí biển PV GAS (Offline/Online)",
   "start_url": "./index.html",
@@ -11,7 +13,8 @@
     {
       "src": "./apple-touch-icon.png",
       "sizes": "512x512",
-      "type": "image/jpeg"
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }
