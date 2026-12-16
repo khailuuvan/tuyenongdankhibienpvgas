@@ -1,17 +1,17 @@
 {
   "name": "An Toàn 09 Tuyến Ống Biển PV GAS",
   "short_name": "Tuyến Ống Biển",
-  "description": "Bản đồ cảnh báo an toàn hành lang 09 tuyến ống dẫn khí biển (Offline/Online)",
+  "description": "Bản đồ cảnh báo an toàn hành lang 09 tuyến ống dẫn khí biển PV GAS (Offline/Online)",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0b192c",
-  "theme_color": "#0b192c",
-  "orientation": "portrait",
+  "theme_color": "#14532d",
+  "orientation": "any",
   "icons": [
     {
-      "src": "https://cdn-icons-png.flaticon.com/512/854/854878.png",
+      "src": "./apple-touch-icon.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/jpeg"
     }
   ]
 }

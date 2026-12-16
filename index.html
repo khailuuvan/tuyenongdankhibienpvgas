@@ -7,7 +7,13 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="apple-mobile-web-app-title" content="PV GAS Tuyến Ống" />
   <title>An Toàn 09 Tuyến Ống Biển PV GAS</title>
+  <meta property="og:title" content="An Toàn 09 Tuyến Ống Biển PV GAS" />
+  <meta property="og:description" content="Bản đồ cảnh báo an toàn hành lang 09 tuyến ống dẫn khí biển PV GAS (Offline/Online)" />
+  <meta property="og:image" content="./apple-touch-icon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./apple-touch-icon.png" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
@@ -238,15 +244,107 @@
       box-shadow: none;
     }
 
-    /* Nút về vị trí hiện tại nằm ngay bên dưới cụm Zoom (+/-) */
-    .leaflet-control-locate a {
+    /* Nút về vị trí hiện tại & Nút đo khoảng cách nằm ngay bên dưới cụm Zoom (+/-) */
+    .leaflet-control-locate a,
+    .leaflet-control-measure a {
       width: 30px; height: 30px;
       display: flex !important; align-items: center; justify-content: center;
       background: #ffffff; color: #0f172a; cursor: pointer;
     }
-    .leaflet-control-locate a:hover { background: #f1f5f9; color: #2563eb; }
+    .leaflet-control-locate a:hover,
+    .leaflet-control-measure a:hover { background: #f1f5f9; color: #2563eb; }
+    .leaflet-control-measure a.active {
+      background: #2563eb !important;
+      color: #ffffff !important;
+    }
     .leaflet-control-locate a.locating svg { animation: spinLocate 1s linear infinite; color: #2563eb; }
     @keyframes spinLocate { 100% { transform: rotate(360deg); } }
+
+    /* Thanh hiển thị kết quả đo khoảng cách trên bản đồ */
+    #measure-bar {
+      display: none;
+      position: absolute;
+      top: 10px;
+      left: 48px;
+      right: 54px;
+      max-width: 480px;
+      margin: 0 auto;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1.5px solid #38bdf8;
+      border-radius: 10px;
+      padding: 7px 9px;
+      z-index: 1000;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+      color: #ffffff;
+    }
+    #measure-bar.open { display: block; }
+    .measure-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 5px;
+    }
+    .measure-total {
+      font-size: 13px;
+      font-weight: 800;
+      color: #38bdf8;
+      line-height: 1.25;
+    }
+    .measure-bearing {
+      font-size: 11px;
+      font-weight: 700;
+      color: #facc15;
+      white-space: nowrap;
+    }
+    .measure-hint {
+      font-size: 11px;
+      color: #cbd5e1;
+      margin-bottom: 5px;
+      line-height: 1.25;
+    }
+    .measure-actions {
+      display: flex;
+      gap: 4px;
+    }
+    .measure-actions button {
+      flex: 1;
+      padding: 5px 4px;
+      font-size: 11px;
+      height: auto;
+      border-radius: 6px;
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #f8fafc;
+    }
+    .measure-actions button:hover { background: #334155; }
+    .measure-actions button.m-btn-gps { background: #0369a1; border-color: #38bdf8; }
+    .measure-actions button.m-btn-close { background: #7f1d1d; border-color: #ef4444; }
+
+    /* Nhãn khoảng cách từng đoạn trên bản đồ */
+    .measure-seg-label {
+      background: rgba(2, 6, 23, 0.9);
+      border: 1px solid #38bdf8;
+      color: #ffffff;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 5px;
+      border-radius: 4px;
+      white-space: nowrap;
+      box-shadow: none;
+    }
+    .measure-point-icon {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+    }
+    .measure-point-icon.start { background: #22c55e; }
+    .measure-point-icon.end { background: #facc15; }
+    #map.measure-cursor { cursor: crosshair !important; }
 
     /* Logo PV GAS góc dưới cùng bên trái bản đồ (+80% kích thước) */
     .pvgas-logo-control {
@@ -299,7 +397,21 @@
 <body>
 
   <div id="alert-banner">AN TOÀN - Đang tải 09 tuyến ống biển...</div>
-  <div id="map"></div>
+  <div id="map">
+    <div id="measure-bar" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()">
+      <div class="measure-top">
+        <div class="measure-total" id="measure-total-text">📏 Tổng: 0,00 hải lý (0 m)</div>
+        <div class="measure-bearing" id="measure-bearing-text">Hướng: --</div>
+      </div>
+      <div class="measure-hint" id="measure-hint-text">Chạm lên bản đồ để chọn các điểm cần đo (kéo điểm để chỉnh)</div>
+      <div class="measure-actions">
+        <button type="button" class="m-btn-gps" id="btn-measure-gps" title="Lấy vị trí tàu hiện tại làm điểm đo">📍 Từ tàu</button>
+        <button type="button" id="btn-measure-undo" title="Xóa điểm vừa chấm">↩️ Lùi</button>
+        <button type="button" id="btn-measure-clear" title="Xóa toàn bộ đường đo">🗑️ Xóa</button>
+        <button type="button" class="m-btn-close" id="btn-measure-close" title="Thoát chế độ đo">✕ Đóng</button>
+      </div>
+    </div>
+  </div>
 
   <div id="bottom-dock">
     <div id="hud">
@@ -371,7 +483,7 @@
     // =========================================================================
     // BỘ ĐẾM LƯỢT TRUY CẬP NGẦM (ONLINE + OFFLINE) - CHỈ QUẢN TRỊ XEM TRÊN SHEETS
     // Dán đường link Web App của Google Apps Script vào giữa dấu nháy kép bên dưới:
-    const GAS_WEBAPP_URL = "";
+    const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxMkH0z95k8oA4XNlMBfwizw-Dv06tPrXJ010hhgaENUMZDU1ghrrV1-vU23Tj-Nha5SA/exec";
     // =========================================================================
     (function initSilentAnalytics() {
       const QUEUE_KEY = 'pvgas_visit_queue_v2';
@@ -434,7 +546,7 @@
           deviceId: getDeviceId(),
           os: getOS(),
           displayMode: getDisplayMode(),
-          appVersion: 'v3.8',
+          appVersion: 'v4.5',
           events: queue
         };
 
@@ -459,9 +571,12 @@
         });
       }
 
-      // Ghi nhận ngay khi mở ứng dụng
-      recordVisit();
-      setTimeout(syncVisits, 2000);
+      // Ghi nhận ngay khi mở ứng dụng (kèm chống đếm trùng nếu tải lại trang liên tiếp < 10 giây)
+      const prevTs = Number(localStorage.getItem(LAST_SESSION_KEY) || 0);
+      if (Date.now() - prevTs > 10000) {
+        recordVisit();
+      }
+      setTimeout(syncVisits, 1800);
 
       // Tự đồng bộ ngay khi tàu về bờ có sóng 4G/Wi-Fi
       window.addEventListener('online', syncVisits);
@@ -517,6 +632,29 @@
       }
     });
     new LocateControl().addTo(map);
+
+    // Nút bật/tắt công cụ Đo khoảng cách nằm ngay bên dưới nút Vị trí hiện tại
+    let measureLinkEl = null;
+    const MeasureControl = L.Control.extend({
+      options: { position: 'topleft' },
+      onAdd: function() {
+        const container = L.DomUtil.create('div', 'leaflet-bar leaflet-control leaflet-control-measure');
+        const link = L.DomUtil.create('a', '', container);
+        link.href = '#';
+        link.title = 'Đo khoảng cách trên bản đồ (Hải lý / Mét)';
+        link.setAttribute('role', 'button');
+        link.setAttribute('aria-label', 'Đo khoảng cách');
+        link.innerHTML = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/></svg>`;
+        measureLinkEl = link;
+        L.DomEvent.disableClickPropagation(container);
+        L.DomEvent.on(link, 'click', (e) => {
+          L.DomEvent.preventDefault(e);
+          toggleMeasureMode();
+        });
+        return container;
+      }
+    });
+    new MeasureControl().addTo(map);
 
     // Logo PV GAS ở góc dưới cùng bên trái bản đồ
     const LogoControl = L.Control.extend({
@@ -706,13 +844,66 @@
         .openOn(map);
     }
 
+    // Bộ tính toán trắc địa dự phòng độc lập (hoạt động kể cả khi CDN Turf chưa kịp tải)
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371.0088;
+      const toRad = d => d * Math.PI / 180;
+      const p1 = toRad(lat1), p2 = toRad(lat2);
+      const dp = toRad(lat2 - lat1), dl = toRad(lon2 - lon1);
+      const a = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function calcPointToPipelineKm(lat, lng, feature) {
+      if (window.turf && typeof turf.pointToLineDistance === 'function') {
+        return turf.pointToLineDistance(turf.point([lng, lat]), feature, { units: 'kilometers' });
+      }
+      const coords = feature.geometry.coordinates;
+      let minKm = Infinity;
+      for (let i = 0; i < coords.length - 1; i++) {
+        const lon1 = coords[i][0], lat1 = coords[i][1];
+        const lon2 = coords[i + 1][0], lat2 = coords[i + 1][1];
+        const cosLat = Math.cos(((lat1 + lat2) / 2) * Math.PI / 180);
+        const dx = (lon2 - lon1) * cosLat;
+        const dy = lat2 - lat1;
+        let t = 0;
+        if (dx !== 0 || dy !== 0) {
+          t = (((lng - lon1) * cosLat) * dx + (lat - lat1) * dy) / (dx * dx + dy * dy);
+          t = Math.max(0, Math.min(1, t));
+        }
+        const d = haversineKm(lat, lng, lat1 + t * (lat2 - lat1), lon1 + t * (lon2 - lon1));
+        if (d < minKm) minKm = d;
+      }
+      return minKm;
+    }
+
+    function calcSegmentMetersAndBearing(lat1, lon1, lat2, lon2) {
+      if (window.turf && typeof turf.distance === 'function' && typeof turf.bearing === 'function') {
+        const p1 = turf.point([lon1, lat1]);
+        const p2 = turf.point([lon2, lat2]);
+        let brng = turf.bearing(p1, p2);
+        if (brng < 0) brng += 360;
+        return {
+          meters: turf.distance(p1, p2, { units: 'kilometers' }) * 1000,
+          bearing: brng
+        };
+      }
+      const meters = haversineKm(lat1, lon1, lat2, lon2) * 1000;
+      const toRad = d => d * Math.PI / 180;
+      const y = Math.sin(toRad(lon2 - lon1)) * Math.cos(toRad(lat2));
+      const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
+                Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(toRad(lon2 - lon1));
+      let brng = Math.atan2(y, x) * 180 / Math.PI;
+      if (brng < 0) brng += 360;
+      return { meters, bearing: brng };
+    }
+
     function findNearestPipelineFeature(lat, lng) {
       if (!pipelineLines.length) return null;
-      const pt = turf.point([lng, lat]);
       let minDistKm = Infinity;
       let nearestFeature = null;
       pipelineLines.forEach(f => {
-        const d = turf.pointToLineDistance(pt, f, { units: 'kilometers' });
+        const d = calcPointToPipelineKm(lat, lng, f);
         if (d < minDistKm) {
           minDistKm = d;
           nearestFeature = f;
@@ -733,6 +924,7 @@
               style: { color: '#eab308', weight: 1.4, dashArray: '5,5', fillColor: '#eab308', fillOpacity: 0.12 }
             }).on('click', (e) => {
               L.DomEvent.stopPropagation(e);
+              if (measureModeActive) { addMeasurePoint(e.latlng); return; }
               const nearest = findNearestPipelineFeature(e.latlng.lat, e.latlng.lng);
               if (nearest) selectAndShowPipeline(nearest.properties.route_id, e.latlng);
             }).addTo(layerBuf2NM);
@@ -741,6 +933,7 @@
               style: { color: '#ef4444', weight: 2.0, fillColor: '#ef4444', fillOpacity: 0.28 }
             }).on('click', (e) => {
               L.DomEvent.stopPropagation(e);
+              if (measureModeActive) { addMeasurePoint(e.latlng); return; }
               const nearest = findNearestPipelineFeature(e.latlng.lat, e.latlng.lng);
               if (nearest) selectAndShowPipeline(nearest.properties.route_id, e.latlng);
             }).addTo(layerBuf500);
@@ -767,6 +960,7 @@
 
             const onPipelineClick = (e) => {
               L.DomEvent.stopPropagation(e);
+              if (measureModeActive) { addMeasurePoint(e.latlng); return; }
               selectAndShowPipeline(p.route_id, e.latlng);
             };
             mainLine.on('click', onPipelineClick);
@@ -855,31 +1049,47 @@
       return `${d}°${m}'${s}"${dir}`;
     }
 
-    // 5. Phát còi hú & Giọng nói tiếng Việt
+    // 5. Phát còi hú & Giọng nói tiếng Việt (tối ưu chống kẹt hàng đợi âm thanh trên iOS/Android)
+    let sharedAudioCtx = null;
     function triggerAlarm(level, routeName) {
       const now = Date.now();
       if (now - lastSpeakTime < 9000) return;
       lastSpeakTime = now;
 
-      if (navigator.vibrate) navigator.vibrate(level === 'danger' ? [500, 150, 500, 150, 500] : [300, 150, 300]);
+      if (navigator.vibrate) {
+        try {
+          navigator.vibrate(level === 'danger' ? [500, 150, 500, 150, 500] : [300, 150, 300]);
+        } catch (e) {}
+      }
 
       try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(level === 'danger' ? 880 : 520, ctx.currentTime);
-        osc.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.55);
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+          if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+          const osc = sharedAudioCtx.createOscillator();
+          const gain = sharedAudioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(level === 'danger' ? 880 : 520, sharedAudioCtx.currentTime);
+          gain.gain.setValueAtTime(0.28, sharedAudioCtx.currentTime);
+          osc.connect(gain);
+          gain.connect(sharedAudioCtx.destination);
+          osc.start();
+          osc.stop(sharedAudioCtx.currentTime + 0.55);
+        }
       } catch (e) {}
 
       if ('speechSynthesis' in window) {
-        const text = level === 'danger'
-          ? `Cảnh báo khẩn cấp! Tàu đang ở trong vùng an toàn 500 mét tuyến ống ${routeName}. Vui lòng chuyển hướng ngay.`
-          : `Chú ý! Tàu đang tiến vào hành lang an toàn tuyến ống dẫn khí biển 2 hải lý tuyến ${routeName}.`;
-        const msg = new SpeechSynthesisUtterance(text);
-        msg.lang = 'vi-VN';
-        window.speechSynthesis.speak(msg);
+        try {
+          window.speechSynthesis.cancel();
+          const text = level === 'danger'
+            ? `Cảnh báo khẩn cấp! Tàu đang ở trong vùng an toàn 500 mét tuyến ống ${routeName}. Vui lòng chuyển hướng ngay.`
+            : `Chú ý! Tàu đang tiến vào hành lang an toàn tuyến ống dẫn khí biển 2 hải lý tuyến ${routeName}.`;
+          const msg = new SpeechSynthesisUtterance(text);
+          msg.lang = 'vi-VN';
+          msg.rate = 1.0;
+          window.speechSynthesis.speak(msg);
+        } catch (e) {}
       }
     }
 
@@ -900,13 +1110,12 @@
 
       if (!pipelineLines.length) return;
 
-      const pt = turf.point([lng, lat]);
       let minDistKm = Infinity;
       let nearestName = '';
       let nearestId = null;
 
       pipelineLines.forEach(f => {
-        const d = turf.pointToLineDistance(pt, f, { units: 'kilometers' });
+        const d = calcPointToPipelineKm(lat, lng, f);
         if (d < minDistKm) {
           minDistKm = d;
           nearestName = f.properties.route_name;
@@ -983,36 +1192,28 @@
         alert('Thiết bị không hỗ trợ định vị GPS.');
         return;
       }
+
+      // Nếu luồng GPS đang chạy sẵn và đã có tọa độ thực tế, đưa bản đồ về ngay lập tức
+      // mà không gọi chồng API định vị (tránh bị trình duyệt hỏi lại quyền khi mở file://)
+      if (watchId !== null && lastRealGpsPos) {
+        if (locateLinkEl) locateLinkEl.classList.remove('locating');
+        map.setView([lastRealGpsPos.lat, lastRealGpsPos.lng], Math.max(map.getZoom(), 13));
+        updatePosition(lastRealGpsPos.lat, lastRealGpsPos.lng, lastRealGpsPos.speed, false);
+        return;
+      }
+
       if (locateLinkEl) locateLinkEl.classList.add('locating');
       centerOnNextGps = true;
-      startGPS();
 
-      // Nếu đã có tọa độ GPS thực tế gần nhất, đưa bản đồ về ngay lập tức
       if (lastRealGpsPos) {
         map.setView([lastRealGpsPos.lat, lastRealGpsPos.lng], Math.max(map.getZoom(), 13));
         updatePosition(lastRealGpsPos.lat, lastRealGpsPos.lng, lastRealGpsPos.speed, false);
       }
 
-      // Đồng thời lấy tọa độ GPS chính xác mới nhất từ thiết bị
-      navigator.geolocation.getCurrentPosition(
-        pos => {
-          const lat = pos.coords.latitude;
-          const lng = pos.coords.longitude;
-          const spd = pos.coords.speed || 0;
-          lastRealGpsPos = { lat, lng, speed: spd };
-          centerOnNextGps = false;
-          if (locateLinkEl) locateLinkEl.classList.remove('locating');
-          map.setView([lat, lng], Math.max(map.getZoom(), 13));
-          updatePosition(lat, lng, spd, false);
-        },
-        err => {
-          if (locateLinkEl) locateLinkEl.classList.remove('locating');
-          if (!lastRealGpsPos) {
-            document.getElementById('alert-banner').innerText = 'Không lấy được vị trí hiện tại. Vui lòng bật GPS trên thiết bị!';
-          }
-        },
-        { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
-      );
+      // Chỉ khởi động 1 luồng watchPosition duy nhất nếu chưa chạy hoặc vừa thoát chế độ Test
+      if (watchId === null) {
+        startGPS();
+      }
     }
 
     // Các nút điều khiển
@@ -1065,6 +1266,201 @@
     window.addEventListener('online', updateNet);
     window.addEventListener('offline', updateNet);
     updateNet();
+
+    // 8. Công cụ Đo khoảng cách hàng hải (Hải lý / Mét / Km & Góc phương vị)
+    let measureModeActive = false;
+    let measurePoints = [];
+    const measureLayerGroup = L.layerGroup().addTo(map);
+    let measurePolyline = null;
+    let measurePreviewLine = null;
+
+    function formatDistDual(meters) {
+      const nm = (meters / 1852).toFixed(2).replace('.', ',');
+      if (meters < 1000) {
+        return `${nm} hải lý (${Math.round(meters)} m)`;
+      }
+      const km = (meters / 1000).toFixed(2).replace('.', ',');
+      return `${nm} hải lý (${km} km)`;
+    }
+
+    function formatCardinal(deg) {
+      const dirs = ['B', 'ĐB', 'Đ', 'ĐN', 'N', 'TN', 'T', 'TB'];
+      return dirs[Math.round(deg / 45) % 8];
+    }
+
+    function redrawMeasure() {
+      measureLayerGroup.clearLayers();
+      measurePolyline = null;
+      measurePreviewLine = null;
+
+      const totalEl = document.getElementById('measure-total-text');
+      const bearingEl = document.getElementById('measure-bearing-text');
+      const hintEl = document.getElementById('measure-hint-text');
+
+      if (!measurePoints.length) {
+        totalEl.innerText = '📏 Tổng: 0,00 hải lý (0 m)';
+        bearingEl.innerText = 'Hướng: --';
+        hintEl.innerText = 'Chạm lên bản đồ để chọn điểm đo (hoặc bấm "📍 Từ tàu")';
+        return;
+      }
+
+      if (measurePoints.length === 1) {
+        const p0 = measurePoints[0];
+        totalEl.innerText = '📏 Đã chọn điểm xuất phát (1 điểm)';
+        bearingEl.innerText = `${toDMS(p0.lat, true)} ${toDMS(p0.lng, false)}`;
+        hintEl.innerText = 'Chạm điểm tiếp theo trên bản đồ để xem khoảng cách';
+      } else {
+        hintEl.innerText = `Đã nối ${measurePoints.length} điểm • Kéo chấm tròn để chỉnh vị trí`;
+      }
+
+      // Vẽ đường nối các điểm đo
+      if (measurePoints.length >= 2) {
+        measurePolyline = L.polyline(measurePoints, {
+          color: '#38bdf8',
+          weight: 3.5,
+          dashArray: '8, 6',
+          interactive: false
+        }).addTo(measureLayerGroup);
+      }
+
+      let totalMeters = 0;
+      let lastBearing = null;
+
+      for (let i = 0; i < measurePoints.length; i++) {
+        const pt = measurePoints[i];
+        const isStart = (i === 0);
+        const isEnd = (i === measurePoints.length - 1 && measurePoints.length > 1);
+        const cls = isStart ? 'measure-point-icon start' : (isEnd ? 'measure-point-icon end' : 'measure-point-icon');
+
+        const marker = L.marker(pt, {
+          draggable: true,
+          icon: L.divIcon({
+            className: '',
+            html: `<div class="${cls}"></div>`,
+            iconSize: [14, 14],
+            iconAnchor: [7, 7]
+          })
+        }).addTo(measureLayerGroup);
+
+        marker.on('drag', (ev) => {
+          measurePoints[i] = ev.target.getLatLng();
+          redrawMeasure();
+        });
+
+        if (i > 0) {
+          const prev = measurePoints[i - 1];
+          const segCalc = calcSegmentMetersAndBearing(prev.lat, prev.lng, pt.lat, pt.lng);
+          const segMeters = segCalc.meters;
+          totalMeters += segMeters;
+          lastBearing = segCalc.bearing;
+
+          const midLat = (prev.lat + pt.lat) / 2;
+          const midLng = (prev.lng + pt.lng) / 2;
+          const segNM = (segMeters / 1852).toFixed(2).replace('.', ',');
+          const segShort = segMeters < 1000
+            ? `${segNM} NM (${Math.round(segMeters)}m)`
+            : `${segNM} NM (${(segMeters / 1000).toFixed(1).replace('.', ',')}km)`;
+
+          L.marker([midLat, midLng], {
+            interactive: false,
+            icon: L.divIcon({
+              className: '',
+              html: `<div class="measure-seg-label">${segShort}</div>`,
+              iconSize: [110, 20],
+              iconAnchor: [55, 10]
+            })
+          }).addTo(measureLayerGroup);
+        }
+      }
+
+      if (measurePoints.length >= 2) {
+        totalEl.innerText = `📏 Tổng: ${formatDistDual(totalMeters)}`;
+        const degRounded = Math.round(lastBearing);
+        bearingEl.innerText = `Hướng: ${degRounded}° (${formatCardinal(degRounded)})`;
+      }
+    }
+
+    function addMeasurePoint(latlng) {
+      if (!measureModeActive) return;
+      measurePoints.push(L.latLng(latlng.lat, latlng.lng));
+      redrawMeasure();
+    }
+
+    function toggleMeasureMode(forceState) {
+      measureModeActive = (typeof forceState === 'boolean') ? forceState : !measureModeActive;
+      const bar = document.getElementById('measure-bar');
+      const mapEl = document.getElementById('map');
+
+      if (measureModeActive) {
+        map.closePopup();
+        map.doubleClickZoom.disable();
+        bar.classList.add('open');
+        mapEl.classList.add('measure-cursor');
+        if (measureLinkEl) measureLinkEl.classList.add('active');
+        redrawMeasure();
+      } else {
+        map.doubleClickZoom.enable();
+        bar.classList.remove('open');
+        mapEl.classList.remove('measure-cursor');
+        if (measureLinkEl) measureLinkEl.classList.remove('active');
+        measurePoints = [];
+        measureLayerGroup.clearLayers();
+        measurePolyline = null;
+        measurePreviewLine = null;
+      }
+    }
+
+    map.on('click', (e) => {
+      if (measureModeActive) {
+        addMeasurePoint(e.latlng);
+      }
+    });
+
+    map.on('mousemove', (e) => {
+      if (!measureModeActive || !measurePoints.length) return;
+      const lastPt = measurePoints[measurePoints.length - 1];
+      if (!measurePreviewLine) {
+        measurePreviewLine = L.polyline([lastPt, e.latlng], {
+          color: '#facc15',
+          weight: 2,
+          dashArray: '4, 6',
+          opacity: 0.85,
+          interactive: false
+        }).addTo(measureLayerGroup);
+      } else {
+        measurePreviewLine.setLatLngs([lastPt, e.latlng]);
+      }
+    });
+
+    document.getElementById('btn-measure-gps').onclick = () => {
+      if (boatMarker) {
+        const ll = boatMarker.getLatLng();
+        addMeasurePoint(ll);
+        map.panTo(ll);
+      } else if (lastRealGpsPos) {
+        const ll = L.latLng(lastRealGpsPos.lat, lastRealGpsPos.lng);
+        addMeasurePoint(ll);
+        map.panTo(ll);
+      } else {
+        alert('Chưa có tín hiệu GPS của tàu. Hãy bật GPS hoặc chạm trực tiếp lên bản đồ để chọn điểm.');
+      }
+    };
+
+    document.getElementById('btn-measure-undo').onclick = () => {
+      if (measurePoints.length > 0) {
+        measurePoints.pop();
+        redrawMeasure();
+      }
+    };
+
+    document.getElementById('btn-measure-clear').onclick = () => {
+      measurePoints = [];
+      redrawMeasure();
+    };
+
+    document.getElementById('btn-measure-close').onclick = () => {
+      toggleMeasureMode(false);
+    };
   </script>
 </body>
 </html>
