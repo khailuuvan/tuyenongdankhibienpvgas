@@ -48,43 +48,121 @@
     #map { flex: 1; width: 100%; min-height: 0; background: #0a1f36; }
     body.night-mode #map { filter: invert(92%) hue-rotate(180deg) brightness(78%) contrast(112%); }
 
-    /* Bảng thông số hàng hải */
-    #hud {
-      background: #0f172a; border-top: 2px solid #334155;
-      padding: 8px calc(10px + env(safe-area-inset-right, 0px)) 8px calc(10px + env(safe-area-inset-left, 0px));
-      display: grid; grid-template-columns: 1fr 1fr; gap: 6px; z-index: 1000;
+    /* Thanh điều khiển & thông số hợp nhất gọn nhẹ */
+    #bottom-dock {
+      background: #0f172a;
+      border-top: 1px solid #334155;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
     }
-    .hud-box { background: #1e293b; border: 1px solid #334155; padding: 6px 9px; border-radius: 8px; min-width: 0; }
-    .hud-label { font-size: 10px; color: #94a3b8; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
-    .hud-val { font-size: 13.5px; font-weight: 700; color: #ffffff; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    /* Thanh nút bấm lớn cho ngư dân - tránh thanh vuốt đáy điện thoại */
+    /* Bảng thông số hàng hải (Mobile: lưới 2x2 gọn nhẹ) */
+    #hud {
+      padding: 6px calc(8px + env(safe-area-inset-right, 0px)) 4px calc(8px + env(safe-area-inset-left, 0px));
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+    #bottom-dock.hud-collapsed #hud { display: none; }
+
+    .hud-box {
+      background: #1e293b; border: 1px solid #334155;
+      padding: 4px 8px; border-radius: 6px; min-width: 0;
+      display: flex; flex-direction: column; justify-content: center;
+    }
+    .hud-label { font-size: 9.5px; color: #94a3b8; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; line-height: 1.15; }
+    .hud-val { font-size: 12.5px; font-weight: 700; color: #ffffff; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+
+    /* Thanh nút chức năng */
     #controls {
       background: #020617;
-      padding-top: 7px;
+      padding-top: 5px;
       padding-left: calc(8px + env(safe-area-inset-left, 0px));
       padding-right: calc(8px + env(safe-area-inset-right, 0px));
-      padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-      display: flex; gap: 5px; z-index: 1000;
+      padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+      display: flex; align-items: center; gap: 5px;
     }
     button, a.btn {
-      flex: 1; padding: 11px 3px; border: 1px solid #334155; border-radius: 8px; font-size: 12px;
+      flex: 1; padding: 9px 4px; border: 1px solid #334155; border-radius: 7px; font-size: 12px;
       font-weight: 700; cursor: pointer; text-align: center; text-decoration: none;
       background: #1e293b; color: #ffffff; white-space: nowrap;
-      text-shadow: none; box-shadow: none;
+      text-shadow: none; box-shadow: none; transition: background 0.15s, border-color 0.15s;
     }
+    button:hover { background: #334155; }
     button.active { background: #2563eb; border-color: #60a5fa; }
+    button.active:hover { background: #1d4ed8; }
     button.btn-sos, a.btn-sos { background: #dc2626; border-color: #f87171; color: #ffffff; }
+    button.btn-sos:hover { background: #b91c1c; }
     button.btn-sos.in-corridor { animation: sosPulse 1s steps(1, end) infinite; }
+    button.btn-toggle-hud { flex: 0 0 auto; width: 34px; padding: 9px 0; color: #94a3b8; }
     @keyframes sosPulse {
       0%, 49% { background: #dc2626; }
       50%, 100% { background: #991b1b; }
     }
 
+    /* Tối ưu giao diện gọn 1 dòng duy nhất trên trình duyệt Web / Máy tính bảng ngang */
+    @media (min-width: 768px) {
+      #alert-banner { padding: 7px 14px; font-size: 13.5px; }
+      #alert-banner br { display: none; }
+      #alert-banner.danger::after, #alert-banner.warning::after { content: ""; }
+
+      #bottom-dock {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        background: #020617;
+        border-top: 1px solid #334155;
+        padding: 5px 12px;
+        gap: 10px;
+      }
+      #hud {
+        flex: 1;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+      }
+      .hud-box {
+        flex: 1;
+        max-width: 240px;
+        padding: 4px 10px;
+        border-radius: 6px;
+        background: #0f172a;
+      }
+      .hud-box.hud-net-box { max-width: 170px; }
+      .hud-label { font-size: 9px; }
+      .hud-val { font-size: 12px; }
+
+      #controls {
+        flex: 0 0 auto;
+        padding: 0;
+        background: transparent;
+        gap: 6px;
+      }
+      button, a.btn {
+        flex: 0 0 auto;
+        padding: 7px 12px;
+        font-size: 12.5px;
+        height: 36px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+      }
+      button.btn-toggle-hud { width: 32px; padding: 0; }
+
+      /* Căn giữa hộp thoại trên màn hình Web rộng */
+      #routes-modal, #sos-modal { align-items: center; padding: 20px; }
+      .modal-sheet { border-radius: 14px; border: 1px solid #334155; max-height: 80vh; }
+    }
+
     @media (max-width: 390px) {
-      #alert-banner { font-size: 13.5px; padding-left: 8px; padding-right: 8px; }
-      .hud-val { font-size: 12.5px; }
-      button, a.btn { font-size: 11px; padding: 10px 2px; }
+      #alert-banner { font-size: 13px; padding-left: 8px; padding-right: 8px; }
+      .hud-val { font-size: 11.5px; }
+      button, a.btn { font-size: 11px; padding: 8px 2px; }
+      button.btn-toggle-hud { width: 28px; }
     }
 
     /* Hộp thoại gợi ý gọi SOS theo hành lang tuyến ống */
@@ -166,31 +244,34 @@
   <div id="alert-banner">AN TOÀN - Đang tải 09 tuyến ống biển...</div>
   <div id="map"></div>
 
-  <div id="hud">
-    <div class="hud-box">
-      <div class="hud-label">Tọa độ (WGS84)</div>
-      <div class="hud-val" id="val-coords">--</div>
+  <div id="bottom-dock">
+    <div id="hud">
+      <div class="hud-box">
+        <div class="hud-label">Tọa độ (WGS84)</div>
+        <div class="hud-val" id="val-coords">--</div>
+      </div>
+      <div class="hud-box">
+        <div class="hud-label" id="lbl-nearest">Tuyến gần nhất</div>
+        <div class="hud-val" id="val-dist">--</div>
+      </div>
+      <div class="hud-box">
+        <div class="hud-label">Tốc độ (SOG)</div>
+        <div class="hud-val" id="val-speed">0.0 hải lý/h</div>
+      </div>
+      <div class="hud-box hud-net-box">
+        <div class="hud-label">Trạng thái mạng</div>
+        <div class="hud-val" id="val-net">Offline Sẵn sàng</div>
+      </div>
     </div>
-    <div class="hud-box">
-      <div class="hud-label" id="lbl-nearest">Tuyến gần nhất</div>
-      <div class="hud-val" id="val-dist">--</div>
-    </div>
-    <div class="hud-box">
-      <div class="hud-label">Tốc độ (SOG)</div>
-      <div class="hud-val" id="val-speed">0.0 hải lý/h</div>
-    </div>
-    <div class="hud-box">
-      <div class="hud-label">Trạng thái mạng</div>
-      <div class="hud-val" id="val-net">Offline Sẵn sàng</div>
-    </div>
-  </div>
 
-  <div id="controls">
-    <button id="btn-routes">📋 9 Tuyến</button>
-    <button id="btn-gps" class="active">📍 GPS</button>
-    <button id="btn-night">🌙 Đêm</button>
-    <button id="btn-sim">🧪 Test</button>
-    <button id="btn-sos" class="btn-sos">📞 SOS</button>
+    <div id="controls">
+      <button id="btn-routes">📋 9 Tuyến</button>
+      <button id="btn-gps" class="active">📍 GPS</button>
+      <button id="btn-night">🌙 Đêm</button>
+      <button id="btn-sim">🧪 Test</button>
+      <button id="btn-sos" class="btn-sos">📞 SOS</button>
+      <button id="btn-toggle-hud" class="btn-toggle-hud" title="Thu gọn / Mở rộng thông số">▾</button>
+    </div>
   </div>
 
   <!-- Hộp thoại gọi khẩn cấp SOS (tự động gợi ý số theo hành lang tuyến ống) -->
@@ -296,7 +377,7 @@
           deviceId: getDeviceId(),
           os: getOS(),
           displayMode: getDisplayMode(),
-          appVersion: 'v3.5',
+          appVersion: 'v3.6',
           events: queue
         };
 
@@ -758,14 +839,14 @@
       if (distMeters <= 500) {
         banner.className = 'danger';
         if (metaTheme) metaTheme.setAttribute('content', '#dc2626');
-        banner.innerHTML = `⚠️ NGUY HIỂM: VÙNG AN TOÀN 500m<br>${nearestName} (${distMeters}m) | SOS: ${hl.phone}`;
+        banner.innerHTML = `⚠️ NGUY HIỂM: VÙNG AN TOÀN 500m <br>— ${nearestName} (${distMeters}m) | SOS: ${hl.phone}`;
         sosBtn.innerText = `📞 ${hl.phone}`;
         sosBtn.classList.add('in-corridor');
         triggerAlarm('danger', nearestName);
       } else if (distMeters <= 3704) {
         banner.className = 'warning';
         if (metaTheme) metaTheme.setAttribute('content', '#eab308');
-        banner.innerHTML = `⚡ HÀNH LANG AN TOÀN 02 HẢI LÝ<br>${nearestName} (${distNM} NM) | SOS: ${hl.phone}`;
+        banner.innerHTML = `⚡ HÀNH LANG AN TOÀN 02 HẢI LÝ <br>— ${nearestName} (${distNM} NM) | SOS: ${hl.phone}`;
         sosBtn.innerText = `📞 ${hl.phone}`;
         sosBtn.classList.add('in-corridor');
         triggerAlarm('warning', nearestName);
@@ -812,6 +893,12 @@
     };
     document.getElementById('btn-close-sos').onclick = () => {
       document.getElementById('sos-modal').classList.remove('open');
+    };
+    document.getElementById('btn-toggle-hud').onclick = (e) => {
+      const dock = document.getElementById('bottom-dock');
+      const collapsed = dock.classList.toggle('hud-collapsed');
+      e.target.innerText = collapsed ? '▴' : '▾';
+      setTimeout(() => map.invalidateSize(), 60);
     };
 
     // Nút Mô phỏng tàu chạy qua 3 kịch bản (kiểm tra đủ cả 3 số SOS: 18009407 -> 02543864222 -> 02903650076)

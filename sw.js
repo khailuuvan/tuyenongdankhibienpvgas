@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pvgas-pipeline-map-v3.5';
+const CACHE_NAME = 'pvgas-pipeline-map-v3.6';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
