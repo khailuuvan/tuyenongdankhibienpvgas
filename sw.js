@@ -1,9 +1,10 @@
-const CACHE_NAME = 'pvgas-pipeline-map-v3.6';
+const CACHE_NAME = 'pvgas-pipeline-map-v3.7';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './manifest.json',
   './pipelines-data.js',
+  './logo-pvgas.jpg',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
   'https://unpkg.com/@turf/turf@6/turf.min.js'
