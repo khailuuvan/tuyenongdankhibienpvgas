@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pvgas-pipeline-map-v2.1';
+const CACHE_NAME = 'pvgas-pipeline-map-v3.3';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -26,6 +26,13 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  if (
+    event.request.method !== 'GET' ||
+    event.request.url.includes('script.google.com') ||
+    event.request.url.includes('script.googleusercontent.com')
+  ) {
+    return;
+  }
   event.respondWith(
     caches.match(event.request).then((cached) => {
       return cached || fetch(event.request).catch(() => {
