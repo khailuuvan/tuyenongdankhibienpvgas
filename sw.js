@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pvgas-pipeline-map-v5.6';
+const CACHE_NAME = 'pvgas-pipeline-map-v6.2';
 const TILE_CACHE_NAME = 'pvgas-tiles-v1';
 const MAX_TILE_ENTRIES = 150;
 const NAV_TIMEOUT_MS = 3500;

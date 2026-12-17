@@ -1,7 +1,7 @@
 {
   "id": "./",
   "scope": "./",
-  "name": "An Toàn Tuyến Ống Dẫn Khí Biển PV GAS",
+  "name": "Bản đồ tuyến ống dẫn khí biển PVGAS",
   "short_name": "Tuyến Ống Biển",
   "description": "Bản đồ cảnh báo an toàn hành lang 09 tuyến ống dẫn khí biển PV GAS (Offline/Online)",
   "start_url": "./index.html",
