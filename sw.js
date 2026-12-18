@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pvgas-pipeline-map-v6.5';
+const CACHE_NAME = 'pvgas-pipeline-map-v6.4';
 const TILE_CACHE_NAME = 'pvgas-tiles-v1';
 const MAX_TILE_ENTRIES = 150;
 const NAV_TIMEOUT_MS = 3500;
@@ -8,12 +8,15 @@ const CORE_ASSETS = [
   './index.html',
   './manifest.json',
   './pipelines-data.js',
+  './basemap-data.js',
   './logo-pvgas.jpg',
   './apple-touch-icon.png'
 ];
 const CDN_ASSETS = [
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+  'https://unpkg.com/leaflet@1.9.4/dist/images/layers.png',
+  'https://unpkg.com/leaflet@1.9.4/dist/images/layers-2x.png',
   'https://unpkg.com/@turf/turf@6/turf.min.js'
 ];
 

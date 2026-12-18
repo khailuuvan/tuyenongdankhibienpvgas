@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-  <meta name="apple-mobile-web-app-title" content="Tuyến Ống Biển" />
+  <meta name="apple-mobile-web-app-title" content="PV GAS Tuyến Ống" />
   <title>Bản đồ tuyến ống dẫn khí biển PVGAS</title>
   <meta property="og:title" content="Bản đồ tuyến ống dẫn khí biển PVGAS" />
   <meta property="og:description" content="Bản đồ cảnh báo an toàn hành lang 09 tuyến ống dẫn khí biển PV GAS (Offline/Online)" />
@@ -47,6 +47,10 @@
     #alert-banner.danger { background: #dc2626; color: #ffffff; border-bottom-color: #7f1d1d; animation: blink 1s steps(1, end) infinite; }
     #alert-banner.gps-action { cursor: pointer; background: #1e3a8a; border-bottom-color: #38bdf8; }
     #alert-banner.gps-denied { cursor: pointer; background: #9a3412; border-bottom-color: #fb923c; }
+    /* v6.4: mất tín hiệu GPS – dữ liệu vị trí đã cũ */
+    #alert-banner.gps-stale { cursor: pointer; background: #475569; color: #ffffff; border-bottom-color: #f59e0b; animation: staleBlink 1.6s steps(1, end) infinite; }
+    @keyframes staleBlink { 0%, 59% { background: #475569; } 60%, 100% { background: #334155; } }
+    .hud-val.stale { color: #fbbf24; }
     .banner-tap-pill {
       display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px;
       background: rgba(255, 255, 255, 0.2); border: 1px solid rgba(255, 255, 255, 0.45);
@@ -59,7 +63,10 @@
 
     /* Khung chứa bản đồ & thanh đo (tách biệt để chế độ Đêm không làm đảo màu thanh đo) */
     #map-wrap { position: relative; flex: 1; width: 100%; min-height: 0; display: flex; }
-    #map { flex: 1; width: 100%; height: 100%; min-height: 0; background: #0a1f36; }
+    #map { flex: 1; width: 100%; height: 100%; min-height: 0; background: #cfe3f1; }
+    /* v6.4: nhãn địa danh của bản đồ nền Offline */
+    .offline-label { background: transparent; border: none; }
+    .offline-label span { display: inline-block; transform: translate(-50%, -50%); font-size: 11px; font-weight: 700; color: #374151; white-space: nowrap; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
     body.night-mode #map { filter: invert(92%) hue-rotate(180deg) brightness(78%) contrast(112%); }
 
     /* Thanh điều khiển & thông số hợp nhất gọn nhẹ */
@@ -707,41 +714,10 @@
     body.night-mode .pvgas-logo-control {
       filter: invert(92%) hue-rotate(180deg);
     }
-    /* Hiển thị tọa độ vị trí con trỏ chuột ngay phía trên thanh bản quyền Leaflet (bottomright) */
-    .cursor-coords-control {
-      background: rgba(255, 255, 255, 0.92);
-      color: #0f172a;
-      border: 1px solid rgba(15, 23, 42, 0.22);
-      border-radius: 5px;
-      padding: 3px 8px;
-      margin: 0 4px 4px 0 !important;
-      font-size: 11px;
-      font-weight: 700;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-variant-numeric: tabular-nums;
-      line-height: 1.3;
-      white-space: nowrap;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
-      cursor: pointer;
-      user-select: none;
-      -webkit-user-select: none;
-    }
-    .cursor-coords-control:hover {
-      background: #ffffff;
-    }
     @media (max-width: 480px) {
       .pvgas-logo-control { padding: 4px 7px 4px; margin-bottom: 5px !important; margin-left: 6px !important; }
       .pvgas-logo-control img { height: 65px; }
       .pvgas-logo-caption { font-size: 9.5px; margin-top: 2px; padding-top: 2px; }
-      .cursor-coords-control { font-size: 9.5px; padding: 2px 6px; margin: 0 2px 3px 0 !important; }
-    }
-    @media (max-width: 400px) {
-      .pvgas-logo-control { padding: 3px 6px 3px; margin-left: 4px !important; }
-      .pvgas-logo-control img { height: 58px; }
-      .pvgas-logo-caption { font-size: 8.8px; }
-      .cursor-coords-control { font-size: 9px; padding: 2px 5px; letter-spacing: -0.2px; }
-      .guide-tab { font-size: 11px; padding: 8px 4px; gap: 3px; }
-      .guide-os-tag { font-size: 9px; padding: 1px 4px; }
     }
   </style>
 </head>
@@ -768,7 +744,7 @@
   <div id="bottom-dock">
     <div id="hud">
       <div class="hud-box">
-        <div class="hud-label">Tọa độ (WGS84)</div>
+        <div class="hud-label" id="lbl-coords">Tọa độ (WGS84)</div>
         <div class="hud-val" id="val-coords">--</div>
       </div>
       <div class="hud-box">
@@ -1049,6 +1025,7 @@
       <h2>⚠️ Lưu ý An toàn Hàng hải</h2>
       <p>Ứng dụng hiển thị hệ thống <b>09 tuyến ống dẫn khí biển PV GAS</b> cùng <b>Vùng an toàn 500m</b> và <b>Hành lang an toàn tuyến ống dẫn khí biển 02 Hải lý</b>, hỗ trợ hoạt động cả khi mất sóng ngoài khơi.</p>
       <p>Dữ liệu chỉ mang tính chất hỗ trợ phòng ngừa mất an ninh, an toàn đường ống dẫn khí biển của Tổng Công ty Khí Việt Nam - PVGAS, <b>không thay thế hải đồ điện tử (ENC)</b> và các thiết bị hàng hải chính thức theo quy định.</p>
+      <p>Khi mất mạng, ứng dụng dùng <b>bản đồ nền Offline tối giản</b> (đường bờ GSHHG, vùng độ sâu Natural Earth từ 200 m) – chỉ để định hướng, <b>không dùng để dẫn đường</b>.</p>
       <button id="btn-accept-disclaimer">Tôi hiểu và Đồng ý</button>
     </div>
   </div>
@@ -1073,6 +1050,7 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/@turf/turf@6/turf.min.js"></script>
+  <script src="./basemap-data.js"></script>
   <script src="./pipelines-data.js"></script>
   <script>
 
@@ -1169,7 +1147,7 @@
           deviceId: getDeviceId(),
           os: getOS(),
           displayMode: getDisplayMode(),
-          appVersion: 'v6.5',
+          appVersion: 'v6.4',
           events: queue
         };
 
@@ -1254,7 +1232,11 @@
 
     function closeInstallCallout(rememberDismiss) {
       const el = document.getElementById('install-callout');
-      if (el) el.classList.remove('open', 'pos-top', 'show-ios-arrow', 'show-zalo-arrow');
+      if (el) {
+        el.classList.remove('open', 'pos-top', 'show-ios-arrow', 'show-zalo-arrow');
+        el.style.bottom = '';
+        el.style.top = '';
+      }
       pendingAndroidCallout = false;
       if (rememberDismiss) {
         try { localStorage.setItem('pvgas_a2hs_dismissed_v1', '1'); } catch (e) {}
@@ -1278,6 +1260,19 @@
         return false;
       }
     }
+
+    // v6.4: Đặt thẻ gợi ý cài đặt phía trên thanh nút dưới cùng để KHÔNG che nút SOS / bảng thông số
+    function positionInstallCallout() {
+      const el = document.getElementById('install-callout');
+      if (!el || !el.classList.contains('open') || el.classList.contains('pos-top')) return;
+      const dock = document.getElementById('bottom-dock');
+      if (!dock) return;
+      const dockTop = dock.getBoundingClientRect().top;
+      const viewportH = window.innerHeight || document.documentElement.clientHeight;
+      el.style.bottom = Math.max(12, Math.round(viewportH - dockTop + 8)) + 'px';
+      el.style.top = 'auto';
+    }
+    window.addEventListener('resize', () => setTimeout(positionInstallCallout, 150));
 
     function renderInstallCallout(mode) {
       if (isRunningStandalone()) return;
@@ -1312,6 +1307,7 @@
         actionsEl.appendChild(btnGuide);
         actionsEl.appendChild(btnLater);
         el.classList.add('open');
+        positionInstallCallout();
         return;
       }
 
@@ -1342,6 +1338,7 @@
         actionsEl.appendChild(btnGuide);
         actionsEl.appendChild(btnLater);
         el.classList.add('open');
+        positionInstallCallout();
         return;
       }
 
@@ -1364,6 +1361,7 @@
         actionsEl.appendChild(btnInstall);
         actionsEl.appendChild(btnLater);
         el.classList.add('open');
+        positionInstallCallout();
         return;
       }
 
@@ -1387,6 +1385,7 @@
         actionsEl.appendChild(btnGuide);
         actionsEl.appendChild(btnLater);
         el.classList.add('open');
+        positionInstallCallout();
       }
     }
 
@@ -1559,61 +1558,41 @@
     });
     new LogoControl().addTo(map);
 
-    // Hiển thị tọa độ vị trí con trỏ chuột ngay phía trên dòng bản quyền Leaflet (góc dưới bên phải)
-    let cursorCoordsEl = null;
-    let cursorCoordsMode = 'dms'; // 'dms' | 'dd' (chạm để chuyển đổi nhanh giữa DMS và Độ thập phân)
-    let lastCursorLatLng = map.getCenter();
-
-    function formatCursorDMS(deg, isLat) {
-      const dir = deg >= 0 ? (isLat ? 'N' : 'E') : (isLat ? 'S' : 'W');
-      const totalTenths = Math.round(Math.abs(deg) * 36000);
-      const d = String(Math.floor(totalTenths / 36000)).padStart(isLat ? 2 : 3, '0');
-      const rem = totalTenths % 36000;
-      const m = String(Math.floor(rem / 600)).padStart(2, '0');
-      const s = ((rem % 600) / 10).toFixed(1).padStart(4, '0');
-      return `${d}°${m}'${s}"${dir}`;
-    }
-
-    function updateCursorCoordsDisplay(latlng) {
-      if (!cursorCoordsEl || !latlng) return;
-      const p = typeof latlng.wrap === 'function' ? latlng.wrap() : latlng;
-      if (!isFinite(p.lat) || !isFinite(p.lng)) return;
-      lastCursorLatLng = p;
-      if (cursorCoordsMode === 'dd') {
-        const latDir = p.lat >= 0 ? 'N' : 'S';
-        const lngDir = p.lng >= 0 ? 'E' : 'W';
-        cursorCoordsEl.innerText = `⌖ ${Math.abs(p.lat).toFixed(5)}°${latDir}, ${Math.abs(p.lng).toFixed(5)}°${lngDir}`;
-      } else {
-        cursorCoordsEl.innerText = `⌖ ${formatCursorDMS(p.lat, true)} ${formatCursorDMS(p.lng, false)}`;
-      }
-    }
-
-    const CursorCoordsControl = L.Control.extend({
-      options: { position: 'bottomright' },
-      onAdd: function() {
-        const div = L.DomUtil.create('div', 'leaflet-control cursor-coords-control');
-        div.id = 'cursor-coords-box';
-        div.title = 'Tọa độ vị trí con trỏ chuột (WGS84) — Chạm để đổi định dạng DMS / Độ thập phân';
-        div.setAttribute('aria-label', 'Tọa độ vị trí con trỏ chuột');
-        cursorCoordsEl = div;
-        L.DomEvent.disableClickPropagation(div);
-        L.DomEvent.on(div, 'click', (e) => {
-          L.DomEvent.preventDefault(e);
-          cursorCoordsMode = (cursorCoordsMode === 'dms') ? 'dd' : 'dms';
-          updateCursorCoordsDisplay(lastCursorLatLng);
-        });
-        updateCursorCoordsDisplay(lastCursorLatLng);
-        return div;
-      }
-    });
-    new CursorCoordsControl().addTo(map);
-
-    map.on('mousemove', (e) => {
-      updateCursorCoordsDisplay(e.latlng);
-    });
-    map.on('click', (e) => {
-      updateCursorCoordsDisplay(e.latlng);
-    });
+    // v6.4: BẢN ĐỒ NỀN OFFLINE (đường bờ + vùng độ sâu) – nằm DƯỚI lớp ô bản đồ online.
+    // Khi có mạng: ô Esri/GEBCO/vệ tinh phủ lên trên. Khi mất mạng: ô bản đồ trống -> tự lộ ra nền Offline.
+    map.createPane('offlineBasePane');
+    map.getPane('offlineBasePane').style.zIndex = 150;
+    map.getPane('offlineBasePane').style.pointerEvents = 'none';
+    const offlineBase = L.layerGroup().addTo(map);
+    const offlineBaseOnly = L.layerGroup(); // lựa chọn "chỉ dùng nền Offline" trong menu lớp bản đồ
+    (function buildOfflineBasemap() {
+      const bm = window.BASEMAP_DATA;
+      if (!bm || !bm.features) return;
+      const renderer = L.canvas({ pane: 'offlineBasePane', padding: 0.3 });
+      const depthFill = { 200: '#b4d2e8', 1000: '#97bfdf', 2000: '#7eacd3', 3000: '#6699c6', 4000: '#5085b8' };
+      const ordered = bm.features.slice().sort((a, b) => {
+        const rank = f => f.properties.k === 'depth' ? f.properties.d : (f.properties.k === 'land' ? 99999 : 100000);
+        return rank(a) - rank(b);
+      });
+      ordered.forEach(f => {
+        const k = f.properties.k;
+        if (k === 'depth') {
+          L.geoJSON(f, { renderer, interactive: false, pane: 'offlineBasePane',
+            style: { stroke: true, color: '#5b8db8', weight: 0.8, opacity: 0.8, fillColor: depthFill[f.properties.d] || '#5085b8', fillOpacity: 1 }
+          }).addTo(offlineBase);
+        } else if (k === 'land') {
+          L.geoJSON(f, { renderer, interactive: false, pane: 'offlineBasePane',
+            style: { color: '#57534e', weight: 1, fillColor: '#f2eee1', fillOpacity: 1 }
+          }).addTo(offlineBase);
+        } else if (k === 'label') {
+          const [lng, lat] = f.geometry.coordinates;
+          L.marker([lat, lng], { pane: 'offlineBasePane', interactive: false, keyboard: false,
+            icon: L.divIcon({ className: 'offline-label', html: `<span>${f.properties.n}</span>`, iconSize: [0, 0] })
+          }).addTo(offlineBase);
+        }
+      });
+      map.attributionControl.addAttribution('GSHHG/NE');
+    })();
 
     // Bản đồ nền 1: Esri World Street Map (mặc định khi mở)
     const esriStreetBase = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
@@ -1654,7 +1633,8 @@
     const baseMaps = {
       "🗺️ Esri World Street Map": esriStreetBase,
       "🌊 GEBCO Web Map (Độ sâu biển)": gebcoBase,
-      "🛰️ Bản đồ vệ tinh": satelliteBase
+      "🛰️ Bản đồ vệ tinh": satelliteBase,
+      "🧭 Nền Offline (không cần mạng)": offlineBaseOnly
     };
     const overlayMaps = {
       "⚓ Phao tiêu hàng hải (OpenSeaMap)": seaMarks,
@@ -1695,6 +1675,12 @@
     let watchId = null;
     let lastRealGpsPos = null;
     let centerOnNextGps = false;
+    let firstFixCentered = false;          // v6.4: tự đưa bản đồ về vị trí tàu ở lần định vị đầu tiên
+    let lastFixTs = 0;                     // v6.4: thời điểm nhận vị trí GPS gần nhất
+    let lastFixAccuracy = null;
+    let gpsStale = false;
+    let lastZone = null;                   // 'danger' | 'warning' | 'safe'
+    const GPS_STALE_MS = 45000;            // quá 45 giây không có vị trí mới -> coi là mất tín hiệu
     let prevGpsFix = null;
     let lastBannerHtml = '';
     let currentNearestRoute = null;
@@ -1931,7 +1917,6 @@
               style: { color: '#eab308', weight: 1.4, dashArray: '5,5', fillColor: '#eab308', fillOpacity: 0.12 }
             }).on('click', (e) => {
               L.DomEvent.stopPropagation(e);
-              updateCursorCoordsDisplay(e.latlng);
               if (measureModeActive) { addMeasurePoint(e.latlng); return; }
               const nearest = findNearestPipelineFeature(e.latlng.lat, e.latlng.lng);
               if (nearest) selectAndShowPipeline(nearest.properties.route_id, e.latlng);
@@ -1941,7 +1926,6 @@
               style: { color: '#ef4444', weight: 2.0, fillColor: '#ef4444', fillOpacity: 0.28 }
             }).on('click', (e) => {
               L.DomEvent.stopPropagation(e);
-              updateCursorCoordsDisplay(e.latlng);
               if (measureModeActive) { addMeasurePoint(e.latlng); return; }
               const nearest = findNearestPipelineFeature(e.latlng.lat, e.latlng.lng);
               if (nearest) selectAndShowPipeline(nearest.properties.route_id, e.latlng);
@@ -1968,7 +1952,6 @@
 
             const onPipelineClick = (e) => {
               L.DomEvent.stopPropagation(e);
-              updateCursorCoordsDisplay(e.latlng);
               if (measureModeActive) { addMeasurePoint(e.latlng); return; }
               selectAndShowPipeline(p.route_id, e.latlng);
             };
@@ -1993,7 +1976,6 @@
             }).addTo(layerStations);
             cm.on('click', (e) => {
               L.DomEvent.stopPropagation(e);
-              updateCursorCoordsDisplay(e.latlng);
               if (measureModeActive) { addMeasurePoint(e.latlng); return; }
               L.popup({ maxWidth: 300 }).setLatLng(e.latlng).setContent(detailHtml).openOn(map);
             });
@@ -2005,7 +1987,6 @@
             }).addTo(layerKPOfficial);
             cm.on('click', (e) => {
               L.DomEvent.stopPropagation(e);
-              updateCursorCoordsDisplay(e.latlng);
               if (measureModeActive) { addMeasurePoint(e.latlng); return; }
               L.popup({ maxWidth: 260 }).setLatLng(e.latlng).setContent(kpHtml).openOn(map);
             });
@@ -2017,7 +1998,6 @@
             }).bindTooltip(p.name, { direction: 'top', className: 'kp-tooltip' }).addTo(layerKPCalc);
             cm.on('click', (e) => {
               L.DomEvent.stopPropagation(e);
-              updateCursorCoordsDisplay(e.latlng);
               if (measureModeActive) { addMeasurePoint(e.latlng); return; }
               L.popup({ maxWidth: 260 }).setLatLng(e.latlng).setContent(kpHtml).openOn(map);
             });
@@ -2108,12 +2088,21 @@
       document.getElementById('val-coords').innerText = `${toDMS(lat, true)} ${toDMS(lng, false)}`;
       document.getElementById('val-speed').innerText = `${knots} hải lý/h`;
 
+      gpsStale = false;
+      const lblCoords = document.getElementById('lbl-coords');
+      if (lblCoords) {
+        lblCoords.innerText = (typeof lastFixAccuracy === 'number' && isFinite(lastFixAccuracy))
+          ? `Tọa độ WGS84 · ±${Math.round(lastFixAccuracy)} m` : 'Tọa độ (WGS84)';
+      }
+      document.getElementById('val-coords').classList.remove('stale');
+
       if (!boatMarker) {
         boatMarker = L.circleMarker([lat, lng], {
           radius: 9, color: '#fff', weight: 3, fillColor: '#38bdf8', fillOpacity: 1
         }).addTo(map);
       } else {
         boatMarker.setLatLng([lat, lng]);
+        boatMarker.setStyle({ fillColor: '#38bdf8', color: '#fff', dashArray: null });
       }
       if (panMap) map.panTo([lat, lng]);
 
@@ -2147,11 +2136,25 @@
       const sosBtn = document.getElementById('btn-sos');
       const sosTxtEl = document.getElementById('btn-sos-txt');
       const hl = getHotlineForRoute(nearestId, nearestName);
+      const zone = distMeters <= 500 ? 'danger' : (distMeters <= 3704 ? 'warning' : 'safe');
+      const accNote = (typeof lastFixAccuracy === 'number' && lastFixAccuracy > 150)
+        ? ` | Sai số GPS ±${Math.round(lastFixAccuracy)} m` : '';
+      if (zone !== 'safe') {
+        // Đang trong vùng an toàn/hành lang: đóng thẻ gợi ý cài đặt để không che nút SOS
+        const callout = document.getElementById('install-callout');
+        if (callout && callout.classList.contains('open')) closeInstallCallout(false);
+        // Mới chuyển vào vùng nguy hiểm hơn mà tàu nằm ngoài khung nhìn -> đưa tàu vào giữa màn hình
+        const escalated = (lastZone === null || lastZone === 'safe' || (lastZone === 'warning' && zone === 'danger'));
+        if (escalated && !measureModeActive && !map.getBounds().pad(-0.08).contains([lat, lng])) {
+          map.setView([lat, lng], Math.max(map.getZoom(), 12));
+        }
+      }
+      lastZone = zone;
 
       if (distMeters <= 500) {
         banner.className = 'danger';
         if (metaTheme) metaTheme.setAttribute('content', '#dc2626');
-        const nextHtml = `⚠️ NGUY HIỂM: VÙNG AN TOÀN 500m <br>— ${nearestName} (${distMeters}m) | SOS: ${hl.phone}`;
+        const nextHtml = `⚠️ NGUY HIỂM: VÙNG AN TOÀN 500m <br>— ${nearestName} (${distMeters}m) | SOS: ${hl.phone}${accNote}`;
         if (nextHtml !== lastBannerHtml) {
           lastBannerHtml = nextHtml;
           banner.innerHTML = nextHtml;
@@ -2161,7 +2164,7 @@
       } else if (distMeters <= 3704) {
         banner.className = 'warning';
         if (metaTheme) metaTheme.setAttribute('content', '#eab308');
-        const nextHtml = `⚡ HÀNH LANG AN TOÀN 02 HẢI LÝ <br>— ${nearestName} (${distNM} NM) | SOS: ${hl.phone}`;
+        const nextHtml = `⚡ HÀNH LANG AN TOÀN 02 HẢI LÝ <br>— ${nearestName} (${distNM} NM) | SOS: ${hl.phone}${accNote}`;
         if (nextHtml !== lastBannerHtml) {
           lastBannerHtml = nextHtml;
           banner.innerHTML = nextHtml;
@@ -2171,7 +2174,7 @@
       } else {
         banner.className = '';
         if (metaTheme) metaTheme.setAttribute('content', '#14532d');
-        const safeText = `✅ AN TOÀN - Cách ${nearestName} ${distNM} hải lý`;
+        const safeText = `✅ AN TOÀN - Cách ${nearestName} ${distNM} hải lý${accNote}`;
         if (safeText !== lastBannerHtml) {
           lastBannerHtml = safeText;
           banner.innerText = safeText;
@@ -2186,7 +2189,6 @@
     let cachedGeoPermState = 'unknown'; // 'unknown' | 'granted' | 'prompt' | 'denied'
     let geoPermStatusObj = null;
     let awaitingVisibleForGps = false;
-    let gpsRequestInFlight = false;
 
     function openGpsHelpModal() {
       const env = detectClientEnv();
@@ -2197,7 +2199,7 @@
         container.innerHTML = `
           <div class="gps-help-step"><b>Cách 1 (Ngay trong Safari):</b> Chạm biểu tượng cài đặt bên trái thanh địa chỉ <b>khailuuvan.github.io</b> → <b>Cài đặt trang web</b> → <b>Vị trí</b> → chọn <b>Cho phép</b> hoặc <b>Hỏi</b> → tải lại trang.</div>
           <div class="gps-help-step"><b>Cách 2 (Cài đặt iPhone):</b> Mở <b>Cài đặt</b> → <b>Quyền riêng tư &amp; Bảo mật</b> → <b>Dịch vụ định vị</b> (Bật) → <b>Trang web Safari</b> → chọn <b>Khi dùng ứng dụng</b> &amp; bật <b>Vị trí chính xác</b>.</div>
-          <div class="gps-help-step">💡 <b>Mẹo nhanh:</b> Mở ứng dụng trực tiếp từ biểu tượng <b>Tuyến Ống Biển</b> ngoài Màn hình chính (thay vì mở link qua Zalo) để GPS ổn định nhất.</div>
+          <div class="gps-help-step">💡 <b>Mẹo nhanh:</b> Mở ứng dụng trực tiếp từ biểu tượng <b>PV GAS Tuyến Ống</b> ngoài Màn hình chính (thay vì mở link qua Zalo) để GPS ổn định nhất.</div>
         `;
       } else if (env.isAndroid) {
         container.innerHTML = `
@@ -2233,23 +2235,27 @@
     }
 
     function handleGpsSuccess(pos) {
-      if (!pos || !pos.coords) return;
-      const lat = pos.coords.latitude;
-      const lng = pos.coords.longitude;
-      if (typeof lat !== 'number' || typeof lng !== 'number' || !isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
-        return;
-      }
       gpsBannerActionMode = 'none';
       cachedGeoPermState = 'granted';
+      const lat = pos.coords.latitude;
+      const lng = pos.coords.longitude;
       const ts = (typeof pos.timestamp === 'number' && isFinite(pos.timestamp)) ? pos.timestamp : Date.now();
       const spd = resolveEffectiveSpeedMs(lat, lng, pos.coords.speed, ts, pos.coords.accuracy);
       prevGpsFix = { lat, lng, ts, accuracy: pos.coords.accuracy };
       lastRealGpsPos = { lat, lng, speed: spd };
+      lastFixTs = Date.now();
+      lastFixAccuracy = (typeof pos.coords.accuracy === 'number' && isFinite(pos.coords.accuracy)) ? pos.coords.accuracy : null;
+      if (gpsBannerActionMode === 'stale') gpsBannerActionMode = 'none';
       document.getElementById('btn-gps').classList.add('active');
       if (locateLinkEl) locateLinkEl.classList.remove('locating');
       if (centerOnNextGps) {
         centerOnNextGps = false;
+        firstFixCentered = true;
         map.setView([lat, lng], Math.max(map.getZoom(), 13));
+      } else if (!firstFixCentered) {
+        // v6.4: lần định vị đầu tiên -> luôn đưa vị trí tàu vào giữa màn hình
+        firstFixCentered = true;
+        map.setView([lat, lng], Math.max(map.getZoom(), 11));
       }
       updatePosition(lat, lng, spd, false);
     }
@@ -2283,6 +2289,42 @@
       }
     }
 
+    // v6.4: GIÁM SÁT MẤT TÍN HIỆU GPS – không để cảnh báo cũ (vd: "AN TOÀN") hiển thị như dữ liệu hiện tại
+    function formatAge(ms) {
+      const sec = Math.round(ms / 1000);
+      if (sec < 90) return `${sec} giây`;
+      const min = Math.round(sec / 60);
+      return min < 90 ? `${min} phút` : `${Math.round(min / 60)} giờ`;
+    }
+    function checkGpsStale() {
+      if (!lastRealGpsPos || !lastFixTs) return;
+      const age = Date.now() - lastFixTs;
+      if (age < GPS_STALE_MS) return;
+      gpsStale = true;
+      gpsBannerActionMode = 'stale';
+      const banner = document.getElementById('alert-banner');
+      const lastState = lastZone === 'danger' ? 'trong VÙNG AN TOÀN 500m'
+        : (lastZone === 'warning' ? 'trong HÀNH LANG 02 HẢI LÝ' : 'ngoài hành lang');
+      const nearTxt = currentNearestRoute ? ` tuyến ${currentNearestRoute.name}` : '';
+      const html = `📡 MẤT TÍN HIỆU GPS ${formatAge(age)} — Vị trí cuối: ${lastState}${nearTxt}. Không dùng cảnh báo này! <span class="banner-tap-pill">Định vị lại</span>`;
+      if (banner.className !== 'gps-stale' || html !== lastBannerHtml) {
+        banner.className = 'gps-stale';
+        banner.innerHTML = html;
+        lastBannerHtml = html;
+      }
+      const metaTheme = document.getElementById('meta-theme-color');
+      if (metaTheme) metaTheme.setAttribute('content', '#475569');
+      const lblCoords = document.getElementById('lbl-coords');
+      if (lblCoords) lblCoords.innerText = `Tọa độ CŨ (${formatAge(age)} trước)`;
+      document.getElementById('val-coords').classList.add('stale');
+      document.getElementById('val-speed').innerText = '-- hải lý/h';
+      if (boatMarker) boatMarker.setStyle({ fillColor: '#94a3b8', color: '#f59e0b', dashArray: '3,3' });
+    }
+    setInterval(checkGpsStale, 5000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') checkGpsStale();
+    });
+
     function startGPSWatch(fromUserGesture = false) {
       if (!navigator.geolocation) return;
       if (watchId !== null) {
@@ -2301,19 +2343,15 @@
       if (!navigator.geolocation) return;
 
       if (fromUserGesture) {
-        if (gpsRequestInFlight) return;
-        gpsRequestInFlight = true;
         // Gọi getCurrentPosition ĐỒNG BỘ trực tiếp trong cú chạm để buộc Safari iOS bật hộp thoại "Cho phép Vị trí"
         document.getElementById('btn-gps').classList.add('active');
         if (locateLinkEl) locateLinkEl.classList.add('locating');
         navigator.geolocation.getCurrentPosition(
           (pos) => {
-            gpsRequestInFlight = false;
             handleGpsSuccess(pos);
             if (watchId === null) startGPSWatch(true);
           },
           (err) => {
-            gpsRequestInFlight = false;
             if (err && err.code === 1) {
               handleGpsError(err, true, openHelpOnDenied);
             } else {
@@ -2389,7 +2427,7 @@
 
     // Cho phép chạm trực tiếp lên thanh trạng thái GPS để bật ngay hoặc mở hướng dẫn nhanh
     document.getElementById('alert-banner').onclick = () => {
-      if (gpsBannerActionMode === 'request') {
+      if (gpsBannerActionMode === 'request' || gpsBannerActionMode === 'stale') {
         centerOnNextGps = true;
         requestGPS(true, true);
       } else if (gpsBannerActionMode === 'help') {
@@ -2521,7 +2559,7 @@
       const dock = document.getElementById('bottom-dock');
       const collapsed = dock.classList.toggle('hud-collapsed');
       e.currentTarget.innerText = collapsed ? '▴' : '▾';
-      setTimeout(() => map.invalidateSize(), 60);
+      setTimeout(() => { map.invalidateSize(); positionInstallCallout(); }, 60);
     };
 
 
