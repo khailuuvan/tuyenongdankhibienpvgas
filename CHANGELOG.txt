@@ -1,0 +1,47 @@
+BẢN ĐỒ TUYẾN ỐNG DẪN KHÍ BIỂN PV GAS – PHIÊN BẢN v1.0 (18/12/2026)
+Hợp nhất từ v6.4 (bản sửa lỗi + nền Offline) và v6.5 (ô tọa độ con trỏ, chống bấm GPS trùng).
+
+TRIỂN KHAI
+- Tải toàn bộ tệp lên thư mục gốc GitHub Pages, ghi đè tệp cũ.
+- Tên bộ nhớ đệm: pvgas-pipeline-map-v1.0 -> điện thoại tự cập nhật ở lần mở kế tiếp khi có mạng
+  và tự xóa bộ nhớ đệm các bản v6.x cũ.
+- Mỗi lần sửa pipelines-data.js hoặc basemap-data.js phải đổi CACHE_NAME trong sw.js (vd: v1.1).
+
+AN TOÀN
+- Mất tín hiệu GPS quá 45 giây: thanh trên cùng chuyển xám nhấp nháy "MẤT TÍN HIỆU GPS",
+  tọa độ ghi "CŨ", tốc độ "--", chấm tàu xám viền đứt; chạm thanh để định vị lại.
+- Thẻ "Thêm ra Màn hình chính" nằm trên thanh nút, không che SOS; tự đóng khi vào hành lang/vùng 500 m.
+- Lần định vị đầu tiên tự đưa tàu vào giữa màn hình; khi chuyển sang vùng nguy hiểm hơn mà tàu ngoài
+  khung nhìn, bản đồ tự đưa tàu về giữa (trừ khi đang đo khoảng cách).
+- Hiển thị sai số GPS (±m); sai số > 150 m được ghi trên thanh cảnh báo.
+- Lần đầu mở khi chưa có mạng (chưa tải được thư viện bản đồ): nút SOS vẫn mở danh bạ đường dây nóng.
+
+BẢN ĐỒ NỀN OFFLINE (basemap-data.js, ~475 KB)
+- Đường bờ, đảo, cửa sông: GSHHG độ phân giải đầy đủ (đơn giản hóa ~28 m).
+- Vùng độ sâu: Natural Earth 10m (200/1000/2000/3000/4000 m). Chưa có đẳng sâu < 200 m.
+- Nằm dưới ô bản đồ online, tự lộ ra khi mất mạng; có lựa chọn "Nền Offline" trong menu lớp bản đồ.
+- Chỉ để định hướng, không dùng để dẫn đường.
+
+TÍNH NĂNG TỪ v6.5
+- Ô tọa độ con trỏ (góc dưới phải), chạm để đổi DMS / độ thập phân.
+- Chống bấm định vị trùng; tự cho bấm lại sau 15 giây nếu trình duyệt không phản hồi.
+- Bỏ qua tọa độ GPS không hợp lệ.
+
+SỬA LỖI KỸ THUẬT
+- Lỗi "Cannot access 'watchId' before initialization" khi mở lần đầu không có mạng.
+- Ô tọa độ không còn nhảy giá trị khi rê chuột vào chính ô.
+- Lưu đệm biểu tượng chọn lớp bản đồ (layers.png) cho chế độ Offline.
+
+SỬA 3 ĐIỂM CÒN TỒN (bản phát hành cuối)
+- Popup tuyến ống: ghi rõ hành vi thả neo trong phạm vi 02 hải lý; tổ chức 100–200 triệu đồng,
+  cá nhân 50–100 triệu đồng (bằng 1/2); căn cứ điểm c khoản 2 Điều 9 và Điều 5 NĐ 99/2020/NĐ-CP.
+  Theo dõi: Bộ Công Thương đã trình dự thảo nghị định thay thế NĐ 99/2020 và NĐ 17/2022 – khi ban hành
+  phải cập nhật lại popup và đổi CACHE_NAME.
+- Lưu đệm ô phao tiêu OpenSeaMap: service worker tải lại ô bằng chế độ CORS để lưu được (tối đa 150 ô);
+  nếu máy chủ không hỗ trợ CORS thì ô vẫn hiển thị bình thường, chỉ không lưu, và không thử lại.
+- manifest.json: thêm icon-192.png (192 px) và icon-maskable-512.png (logo nằm trong vùng an toàn
+  của biểu tượng Android); đạt điều kiện cài đặt PWA của Chrome.
+- Dòng bản quyền bản đồ được thu nhỏ trên điện thoại, không còn chạm logo PV GAS.
+
+HẠN CHẾ ĐÃ BIẾT
+- Nền Offline chưa có đường đẳng sâu < 200 m (cần lưới GEBCO để bổ sung).

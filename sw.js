@@ -1,7 +1,8 @@
-const CACHE_NAME = 'pvgas-pipeline-map-v6.4';
+const CACHE_NAME = 'pvgas-pipeline-map-v1.0';
 const TILE_CACHE_NAME = 'pvgas-tiles-v1';
 const MAX_TILE_ENTRIES = 150;
 const NAV_TIMEOUT_MS = 3500;
+let seamarkCorsBlocked = false; // ghi nhớ khi máy chủ OpenSeaMap không hỗ trợ CORS -> không thử lại, tránh tải 2 lần
 
 const CORE_ASSETS = [
   './',
@@ -10,7 +11,9 @@ const CORE_ASSETS = [
   './pipelines-data.js',
   './basemap-data.js',
   './logo-pvgas.jpg',
-  './apple-touch-icon.png'
+  './apple-touch-icon.png',
+  './icon-192.png',
+  './icon-maskable-512.png'
 ];
 const CDN_ASSETS = [
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
@@ -116,12 +119,24 @@ self.addEventListener('fetch', (event) => {
       caches.open(TILE_CACHE_NAME).then((tileCache) =>
         tileCache.match(event.request).then((cached) => {
           if (cached) return cached;
-          return fetch(event.request)
-            .then((networkRes) => {
-              if (networkRes && networkRes.status === 200) {
-                tileCache.put(event.request, networkRes.clone()).then(trimTileCache).catch(() => {});
+          // v1.0: thẻ <img> của Leaflet gửi yêu cầu no-cors -> phản hồi "opaque" (status 0) không lưu được.
+          // Thử tải lại bằng chế độ CORS để có phản hồi đọc được và lưu đệm; nếu máy chủ không cho CORS
+          // thì quay về yêu cầu gốc (vẫn hiển thị ô, chỉ không lưu đệm).
+          if (seamarkCorsBlocked) {
+            return fetch(event.request).catch(() => new Response('', { status: 204 }));
+          }
+          return fetch(new Request(reqUrl, { mode: 'cors', credentials: 'omit' }))
+            .then((corsRes) => {
+              if (corsRes && corsRes.ok) {
+                tileCache.put(reqUrl, corsRes.clone()).then(trimTileCache).catch(() => {});
+                return corsRes;
               }
-              return networkRes;
+              return fetch(event.request);
+            })
+            .catch(() => {
+              // Lỗi khi đang có mạng = máy chủ chặn CORS; khi mất mạng thì không đánh dấu
+              if (self.navigator && self.navigator.onLine) seamarkCorsBlocked = true;
+              return fetch(event.request);
             })
             .catch(() => new Response('', { status: 204 }));
         })
